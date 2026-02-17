@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Universo Interactivo</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>❤</text></svg>">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Dancing+Script:wght@700&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --garnet: #800020;
+            --garnet-dark: #500014;
+            --gold: #d4af37;
+            --gold-glow: #ffdf70;
+            --bg-dark: #050102;
+            --paper: #fffcf5;
+            --heart-color: #ff4d6d;
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; min-height: 100vh;
+            font-family: 'Cormorant Garamond', serif;
+            color: #fff; user-select: none;
+            background: var(--bg-dark);
+            cursor: url('gato.png'), auto;
+            overflow-x: hidden; 
+            overflow-y: auto !important; 
+        }
+
+        button, .clickable, .star-btn, .envelope-click-area, #scratch-canvas, .heart-beat {
+            cursor: url('pez.png'), pointer !important;
+        }
+
+        /* --- FONDOS --- */
+        #stars-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #1a050f 0%, #000000 100%); z-index: 0;
+        }
+        #magic-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+
+        /* DECORACIÓN SAN VALENTÍN */
+        .heart-bg {
+            position: fixed; color: rgba(255, 77, 109, 0.2); font-size: 1.5rem;
+            z-index: 0; pointer-events: none; animation: floatUp linear forwards;
+        }
+        @keyframes floatUp { to { transform: translateY(-100vh) rotate(360deg); opacity: 0; } }
+
+        /* --- RASTRO DEL GATITO --- */
+        .cursor-orb {
+            position: fixed; pointer-events: none; z-index: 9999;
+            width: 5px; height: 5px; border-radius: 50%;
+            background: var(--gold-glow); box-shadow: 0 0 15px var(--gold-glow);
+            transform: translate(-50%, -50%); animation: orbFloat 1s forwards ease-out;
+        }
+        @keyframes orbFloat { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.5); } 100% { opacity: 0; transform: translate(-50%, 40px) scale(0); } }
+
+        /* --- CONTENEDORES --- */
+        .container { 
+            position: relative; z-index: 10; width: 100%; min-height: 100vh; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center; 
+            padding: 20px; box-sizing: border-box; 
+        }
+        
+        .section { 
+            display: none !important; flex-direction: column; align-items: center; justify-content: center; 
+            width: 100%; max-width: 700px; text-align: center; margin: 40px 0; 
+            padding-bottom: 50px; 
+        }
+        .section.active { display: flex !important; animation: sectionFadeIn 1s ease-out; }
+        @keyframes sectionFadeIn { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
+
+        h1 { font-family: 'Dancing Script', cursive; font-size: 4rem; color: var(--gold); margin-bottom: 10px; text-shadow: 0 0 25px rgba(212, 175, 55, 0.4); line-height: 1.2; }
+        .star-i { position: relative; display: inline-block; }
+        .star-symbol { position: absolute; top: -5px; left: 50%; transform: translateX(-50%); font-size: 0.7em; color: var(--gold-glow); animation: twinkle 1s infinite alternate; }
+        p { font-size: 1.4rem; line-height: 1.6; color: #e0e0e0; margin-bottom: 25px; font-style: italic; }
+
+        /* BOTONES */
+        .btn {
+            background: rgba(0,0,0,0.6); border: 1px solid var(--gold);
+            color: var(--gold); padding: 15px 40px;
+            font-family: 'Montserrat', sans-serif; text-transform: uppercase;
+            letter-spacing: 3px; font-size: 0.9rem; font-weight: bold;
+            transition: 0.3s; border-radius: 50px; cursor: pointer;
+            margin-top: 20px; position: relative; overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5); z-index: 100;
+        }
+        .btn:hover { background: var(--garnet); border-color: var(--garnet-glow); color: #fff; box-shadow: 0 0 30px var(--garnet-glow); transform: scale(1.05); }
+        .next-btn { display: none; margin-top: 40px; } 
+
+        /* --- JUEGO 1: ATRAPA LAS ESTRELLAS --- */
+        #sky { 
+            position: relative; width: 100%; height: 40vh; min-height: 300px; max-height: 400px; 
+            border: 2px solid rgba(212, 175, 55, 0.3); border-radius: 15px;
+            background: rgba(0,0,0,0.4); margin-bottom: 20px; overflow: hidden; 
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.8);
+        }
+        .star-btn { 
+            position: absolute; font-size: 2.5rem; color: var(--gold); 
+            text-shadow: 0 0 15px rgba(255,255,255,0.8); transition: transform 0.2s; 
+            width: 50px; height: 50px; display: flex; justify-content: center; align-items: center;
+        }
+        .star-btn:hover { transform: scale(1.4); text-shadow: 0 0 25px #fff; }
+        .wall-flash { position: absolute; width: 40px; height: 40px; background: radial-gradient(circle, rgba(212, 175, 55, 0.8) 0%, transparent 70%); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; animation: flashAnim 0.5s ease-out forwards; }
+        #star-necklace { font-size: 1.8rem; letter-spacing: 8px; color: #333; margin-bottom: 25px; text-shadow: 0 2px 4px #000; height: 30px; }
+        .collected-star { color: var(--gold); text-shadow: 0 0 20px var(--gold-glow); animation: popStar 0.5s ease-out; }
+
+        /* --- MODAL RAZONES (OSCURO) --- */
+        #reason-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.96); z-index: 5000;
+            display: none; justify-content: center; align-items: center; padding: 20px;
+        }
+        .fantasy-card {
+            background: linear-gradient(135deg, #2b050d, #000000); border: 2px solid var(--gold);
+            padding: 40px; max-width: 600px; width: 90%; border-radius: 15px;
+            box-shadow: 0 0 60px rgba(128, 0, 32, 0.5); text-align: center; position: relative;
+        }
+        .card-title { font-family: 'Montserrat', sans-serif; font-size: 1rem; letter-spacing: 3px; color: var(--gold); text-transform: uppercase; margin-bottom: 20px; border-bottom: 1px solid rgba(212, 175, 55, 0.3); padding-bottom: 10px; display: inline-block;}
+        .fantasy-card p { font-size: 1.5rem; color: #fff; line-height: 1.6; font-family: 'Cormorant Garamond'; }
+
+        /* --- JUEGO 2: LIENZO --- */
+        #constellation-canvas-container {
+            position: relative; width: 100%; height: 40vh; min-height: 300px; 
+            border: 2px solid rgba(212, 175, 55, 0.3); border-radius: 15px;
+            background: rgba(0,0,0,0.4); margin-bottom: 15px; overflow: hidden;
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.8); cursor: url('pez.png'), crosshair !important;
+        }
+        #constellation-canvas { width: 100%; height: 100%; }
+
+        /* --- JUEGO 3: */
+        #scratch-container {
+            position: relative; width: 300px; height: 300px; margin: 20px auto;
+            border-radius: 50%; border: 4px solid var(--gold);
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.2); overflow: hidden; touch-action: none;
+        }
+        #hidden-content {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, #800020 0%, #000 100%);
+            display: flex; justify-content: center; align-items: center; z-index: 1;
+            
+            opacity: 0; transition: opacity 0.5s; 
+        }
+        #hidden-content i { font-size: 6rem; color: var(--gold-glow); filter: drop-shadow(0 0 20px var(--gold)); animation: beat 2s infinite; }
+        #scratch-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; }
+
+        /* --- JUEGO 4: LATIDO --- */
+        #heart-sync-container {
+            position: relative; width: 250px; height: 250px; margin: 30px auto;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .central-heart {
+            font-size: 5rem; color: #ff4d6d; 
+            filter: drop-shadow(0 0 20px #ff4d6d); z-index: 2; transition: transform 0.1s;
+        }
+        .sync-ring {
+            position: absolute; width: 100%; height: 100%;
+            border: 3px solid var(--gold); border-radius: 50%;
+            opacity: 0.5; box-shadow: 0 0 20px var(--gold);
+            transform: scale(1.5);
+        }
+        #sync-message { font-family: 'Montserrat'; color: var(--gold); font-size: 1rem; height: 20px; margin-top: 20px;}
+        
+        /* --- SOBRE --- */
+        #envelope-container {
+            position: relative; width: 300px; height: 200px; margin: 60px auto; 
+            background: transparent; cursor: url('pez.png'), pointer;
+            perspective: 1000px; z-index: 10;
+        }
+        
+        .envelope-body {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 100%;
+            background-color: #800020; border-radius: 5px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 1;
+        }
+
+        .card-inside {
+            position: absolute; bottom: 0; left: 5%; width: 90%; height: 90%;
+            background: var(--paper); border-radius: 3px; z-index: 2;
+            transition: transform 1.2s ease-in-out 0.5s;
+        }
+
+        .flap-left {
+            position: absolute; top: 0; left: 0; width: 0; height: 0; z-index: 3;
+            border-style: solid; border-width: 100px 0 100px 150px;
+            border-color: transparent transparent transparent #900025;
+        }
+        .flap-right {
+            position: absolute; top: 0; right: 0; width: 0; height: 0; z-index: 3;
+            border-style: solid; border-width: 100px 150px 100px 0;
+            border-color: transparent #900025 transparent transparent;
+        }
+        .flap-bottom {
+            position: absolute; bottom: 0; left: 0; width: 0; height: 0; z-index: 3;
+            border-style: solid; border-width: 0 150px 110px 150px;
+            border-color: transparent transparent #a0002a transparent;
+        }
+
+        .flap-top {
+            position: absolute; top: 0; left: 0; width: 0; height: 0; z-index: 4;
+            border-style: solid; border-width: 110px 150px 0 150px;
+            border-color: #b0002a transparent transparent transparent;
+            transform-origin: top; transition: transform 0.6s ease-in-out, z-index 0.2s linear 0.6s;
+        }
+
+        .seal {
+            position: absolute; top: -60px; left: -25px; width: 50px; height: 50px;
+            background: radial-gradient(circle at 30% 30%, #ffd700, #b8860b);
+            border-radius: 50%; box-shadow: 0 3px 5px rgba(0,0,0,0.3);
+            display: flex; justify-content: center; align-items: center;
+            font-size: 1.2rem; color: #503000; border: 2px solid #daa520;
+        }
+
+        /* ANIMACIÓN DE APERTURA */
+        .envelope-container.open .flap-top { transform: rotateX(180deg); z-index: 1; }
+        .envelope-container.open .card-inside { transform: translateY(-150px); z-index: 5; }
+
+        /* --- CARTA FINAL --- */
+        #parchment-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 6000; display: none; justify-content: center; align-items: center; opacity: 0; transition: opacity 1s ease; }
+        
+        .clean-letter {
+            background: var(--paper); color: #2c2c2c; padding: 40px 30px; 
+            width: 90%; max-width: 500px; max-height: 90vh; 
+            border-radius: 4px; box-shadow: 0 20px 60px rgba(0,0,0,0.9);
+            position: relative; overflow-y: auto; 
+            border: 1px solid #d4af37; display: flex; flex-direction: column;
+        }
+        .clean-letter::after { content: ''; position: absolute; top: 10px; left: 10px; right: 10px; bottom: 10px; border: 1px double #d4af37; pointer-events: none; }
+
+        #typed-text { 
+            font-size: 1.1rem; line-height: 1.6; font-family: 'Cormorant Garamond'; 
+            font-style: normal; font-weight: 500; text-align: left; min-height: 200px; 
+            white-space: pre-wrap; color: #222; margin-bottom: 20px;
+        }
+        .signature { text-align: right; font-family: 'Dancing Script'; font-size: 2rem; color: var(--garnet); margin-top: 10px; opacity: 0; transition: opacity 1s; }
+
+    
+        @keyframes twinkle { 0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); } 50% { opacity: 0.4; transform: translateX(-50%) scale(0.8); } }
+        @keyframes popStar { 0% { transform: scale(0) rotate(-45deg); opacity: 0; } 70% { transform: scale(1.5) rotate(15deg); } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+        @keyframes flashAnim { 0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(3); opacity: 0; } }
+        @keyframes beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        .hidden { display: none !important; }
+
+        
+        #debug-btn { position: fixed; bottom: 10px; right: 10px; font-size: 1.5rem; opacity: 0.3; cursor: pointer; z-index: 9999; }
+        #debug-btn:hover { opacity: 1; }
+
+        @media (max-width: 600px) { h1 { font-size: 3rem; } #sky, #constellation-canvas-container { height: 35vh; } .btn { padding: 12px 25px; font-size: 0.8rem; } .clean-letter { padding: 30px 20px; } }
+    </style>
+</head>
+<body>
+
+    <div id="stars-bg"></div>
+    <canvas id="magic-canvas"></canvas>
+    <audio id="bg-music" src="cancion.mp3" loop preload="auto"></audio>
+
+    <div id="debug-btn" onclick="skipToLetter()">⚡</div>
+
+    <div class="container">
+        
+        <div id="intro" class="section active">
+            <h1>Ma<span class="star-i">ı<span class="star-symbol">★</span></span>alen</h1>
+            <p>Bienvenida a tu universo.<br>Disfruta del viaje.</p>
+            <p style="font-size: 0.85rem; opacity: 0.5; font-family: 'Montserrat';">(Sube el volumen y prepárate)</p>
+            <button class="btn clickable" onclick="startWarpSpeed()">Comenzar el Viaje</button>
+        </div>
+
+        <div id="game1" class="section">
+            <h1 style="font-size: 3.5rem;">Atrapa las estrellas</h1>
+            <p style="margin-bottom: 5px; font-size: 1.1rem;">Caza los 10 motivos por los que me encantas.</p>
+            <div id="sky"></div>
+            <div id="star-necklace">· · · · · · · · · ·</div>
+            <button id="btn-next-1" class="btn clickable next-btn" onclick="nextSection('game1', 'game2')">Avanzar al siguiente nivel</button>
+        </div>
+
+        <div id="game2" class="section">
+            <h1 style="font-size: 3.5rem;">El Lienzo Estelar</h1>
+            <p style="margin-bottom: 10px; font-size: 1.1rem;">Pasa tu ratón por el vacío para desvelar la constelación oculta.</p>
+            
+            <div id="constellation-canvas-container" class="clickable">
+                <canvas id="constellation-canvas"></canvas>
+            </div>
+            <p id="constellation-status" style="font-family: 'Montserrat'; color: var(--gold); font-size: 0.9rem; letter-spacing: 2px;">Descubriendo...</p>
+            <button id="btn-next-2" class="btn clickable next-btn" onclick="nextSection('game2', 'game3')">Ver lo Oculto</button>
+        </div>
+
+        <div id="game3" class="section">
+            <h1 style="font-size: 3.5rem;">El Velo Estelar</h1>
+            <p style="margin-bottom: 10px; font-size: 1.1rem;">Frota la nebulosa para limpiar la oscuridad y encontrar la luz.</p>
+            
+            <div id="scratch-container" class="clickable">
+                <div id="hidden-content"><i class="fas fa-heart"></i></div>
+                <canvas id="scratch-canvas"></canvas>
+            </div>
+            
+            <p id="scratch-status" style="font-family: 'Montserrat'; color: var(--gold); font-size: 0.9rem; letter-spacing: 2px;">Limpia el cristal...</p>
+            <button id="btn-next-3" class="btn clickable next-btn" onclick="nextSection('game3', 'game4')">Siguiente Desafío</button>
+        </div>
+
+        <div id="game4" class="section">
+            <h1 style="font-size: 3.5rem;">El Latido Compartido</h1>
+            <p style="margin-bottom: 10px; font-size: 1.1rem;">Haz clic justo cuando el anillo toque el corazón para sincronizarnos.</p>
+            
+            <div id="heart-sync-container" class="clickable" onclick="checkHeartSync()">
+                <div class="central-heart"><i class="fas fa-heart"></i></div>
+                <div class="sync-ring" id="sync-ring-el"></div>
+            </div>
+            
+            <p id="sync-message" style="font-family: 'Montserrat'; color: var(--gold); font-size: 0.9rem; letter-spacing: 2px;">Esperando sincronización...</p>
+            <button id="btn-next-4" class="btn clickable next-btn" onclick="nextSection('game4', 'letter')">Desvelar el Último Secreto</button>
+        </div>
+
+        <div id="letter" class="section">
+            <h1 style="font-size: 3.5rem;">El Último Secreto</h1>
+            <p style="margin-bottom: 30px;">Hay palabras que el universo ha guardado solo para ti.</p>
+            
+            <div id="envelope-container" onclick="openEnvelope()">
+                <div class="envelope-body"></div>
+                <div class="card-inside"></div>
+                
+                <div class="flap-left"></div>
+                <div class="flap-right"></div>
+                <div class="flap-bottom"></div>
+                
+                <div class="flap-top">
+                    <div class="seal">M</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="reason-modal">
+        <div class="fantasy-card">
+            <div class="card-title" id="modal-title">Motivo I</div>
+            <p id="modal-text"></p>
+            <button class="btn clickable" style="margin-top:20px;" onclick="closeReasonModal()">Guardar en tu corazón ❤</button>
+        </div>
+    </div>
+
+    <div id="parchment-modal">
+        <div class="clean-letter">
+            <span class="clickable" onclick="document.getElementById('parchment-modal').style.display='none'" style="position: absolute; top: 10px; right: 15px; font-size: 1.5rem; color: #888;">&times;</span>
+            <div style="font-family: 'Montserrat'; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 4px; color: var(--gold); text-align: center; margin-bottom: 25px; border-bottom: 1px solid #d4af37; padding-bottom: 15px;">Destino: Tu Corazón</div>
+            
+            <h2 style="font-family: 'Dancing Script'; color: var(--garnet); font-size: 2.8rem; margin-top: 0; margin-bottom: 20px; text-align: center;">Mi querida Maialen</h2>
+            
+            <div id="typed-text"></div>
+            
+            <p id="final-signature" class="signature">- Chakir</p>
+        </div>
+    </div>
+
+    <script>
+        // --- FUNCIÓN ATAJO (DEBUG) ---
+        function skipToLetter() {
+            document.getElementById('intro').classList.remove('active');
+            document.getElementById('intro').style.display = 'none';
+            document.getElementById('letter').style.display = 'flex';
+            document.getElementById('letter').classList.add('active');
+        }
+
+        // --- DECORACIÓN
+        function createHeart() {
+            const heart = document.createElement('div');
+            heart.classList.add('heart-bg');
+            heart.innerHTML = '❤';
+            heart.style.left = Math.random() * 100 + "vw";
+            heart.style.top = "100vh";
+            heart.style.fontSize = Math.random() * 20 + 10 + "px";
+            heart.style.animationDuration = Math.random() * 5 + 5 + "s";
+            document.body.appendChild(heart);
+            setTimeout(() => { heart.remove(); }, 10000);
+        }
+        setInterval(createHeart, 600);
+
+        // --- TEXTOS ---
+        const reasonsList = [
+            "Me cautivan tus ojos, esos que son tan bonitos que cada vez que los miro me quedo atrapado en su color y su forma, con una claridad y una profundidad que los hace únicos, como si guardaran todo lo que eres en una mirada sola, y eso me hace querer perderme en ellos cada día un poco más.",
+            "Me sobrecoge tu belleza, esa que es tan natural y evidente en cada gesto tuyo, con una gracia que hace que todo lo que haces parezca sencillo, desde tu sonrisa hasta la manera en que te mueves, recordándome que lo guapa que eres va más allá de lo físico y me deja sin palabras cada vez.",
+            "Me fascina tu curiosidad interminable, esa que te impulsa a desentrañar los misterios cotidianos con una pasión que transforma lo ordinario en aventuras inesperadas, haciendo que cada conversación contigo sea un viaje lleno de descubrimientos que me dejan con ganas de más.",
+            "Me parece increíble tu independencia, esa manera en que tomas las riendas de tu vida con una confianza sutil, navegando por desafíos como si fueran olas que te llevan a puertos nuevos, y eso te hace alguien admirable en su esencia más pura.",
+            "Me cautiva tu sensibilidad, cómo captas las emociones ajenas con una delicadeza que parece intuitiva, convirtiendo momentos de vulnerabilidad en oportunidades para conectar, y eso te hace ser una presencia reconfortante que se queda en el recuerdo como un eco suave.",
+            "Me impresiona tu resiliencia, esa capacidad para levantarte de tropiezos con una fuerza interna que no grita, sino que persiste en silencio, como un árbol que se enraiza más profundo después de una tormenta, recordándome lo valioso de no rendirse nunca.",
+            "Me apasiona tu pasión por lo que amas, cómo te sumerges completamente en ello con una intensidad que contagia, dedicando tiempo y alma como si cada esfuerzo fuera una extensión de ti, y eso te hace vibrar con una energía que me motiva a perseguir mis propios fuegos.",
+            "Me emociona tu calidez, cómo con un gesto o una mirada transmites cariño sin esfuerzo, creando espacios donde uno se siente seguro y valorado, y eso te hace ser esa persona que transforma encuentros casuales en recuerdos que calientan el corazón.",
+            "Me intriga tu perfeccionismo, esa búsqueda constante de lo mejor en cada detalle, cuidando las cosas con un cariño que las hace eternas, y eso te hace ser alguien detallista y profunda, convirtiendo lo simple en algo con historia y valor inigualable.",
+            "Me gusta tu esencia, esa combinación única de rasgos que te hace diferente a todos, con tus gustos, manías y forma de ver las cosas, y eso te hace ser irrepetible, alguien que deja huella por ser simplemente como es."
+        ];
+        const romanNumerals = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+
+        const finalLetterText = "No sabía cómo expresar todo esto, así que decidí crear este pequeño universo interactivo solo para ti, un espacio donde cada clic revela un pedacito de lo que siento por ti, como un mapa secreto que nos guía a través de momentos que hemos compartido y otros que aún están por venir.\n\nCada etapa de este viaje representa algo que admiro de ti: la belleza de tus motivos, que te impulsan a crear con una pasión que transforma lo simple en arte vivo; tu brillo que destaca en la oscuridad, como una estrella que no necesita el cielo entero para iluminar; y cómo cuando alineamos nuestros caminos todo encaja perfectamente, como cuando algo simplemente se siente bien, sin explicaciones ni esfuerzo.\n\nEres una persona increíblemente especial para mí, de esas que dejan huella sin intentarlo, con una esencia que hace que el mundo parezca un poco más interesante y lleno de posibilidades. Me encanta cómo, sin darte cuenta, conviertes los días grises en algo vibrante, y cómo tu presencia hace que todo fluya con una naturalidad que me fascina.\n\nMe gustas muchísimo.\n\nFeliz San Valentín, Maialen. ❤️";
+
+        // --- SONIDOS ---
+        let audioCtx;
+        function playSound(type) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                let osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                
+                if(type === 'warp') { 
+                    osc.type = 'square'; osc.frequency.setValueAtTime(50, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 1.5);
+                    gain.gain.setValueAtTime(0, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.5); gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1.5);
+                    osc.start(); osc.stop(audioCtx.currentTime + 1.5);
+                } else if(type === 'star') { 
+                    [880, 1108, 1318].forEach((f, i) => { 
+                        let o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.type = 'sine'; o.frequency.value = f;
+                        g.gain.setValueAtTime(0, audioCtx.currentTime); g.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + 0.05 + (i * 0.05)); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1);
+                        o.start(audioCtx.currentTime + (i * 0.05)); o.stop(audioCtx.currentTime + 1.5);
+                    });
+                } else if(type === 'type') { 
+                    osc.type = 'triangle'; osc.frequency.value = 1200 + Math.random()*200;
+                    gain.gain.setValueAtTime(0, audioCtx.currentTime); 
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime+0.01); 
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.05);
+                    osc.start(); osc.stop(audioCtx.currentTime+0.06);
+                } else if(type === 'success') { 
+                    [440, 554, 659, 880].forEach(f => {
+                        let o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.type = 'sine'; o.frequency.value = f;
+                        g.gain.setValueAtTime(0, audioCtx.currentTime); g.gain.linearRampToValueAtTime(0.15, audioCtx.currentTime + 0.1); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 2);
+                        o.start(); o.stop(audioCtx.currentTime + 2);
+                    });
+                } else if(type === 'ping') {
+                    osc.type = 'sine'; osc.frequency.value = 1200;
+                    gain.gain.setValueAtTime(0, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + 0.02); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+                }
+            } catch(e) {}
+        }
+
+        // --- CANVAS 
+        const canvas = document.getElementById('magic-canvas'); const ctx = canvas.getContext('2d');
+        let width, height, bgParticles = [], isWarping = false;
+        function resizeCanvas() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+        function initParticles() {
+            bgParticles = [];
+            for(let i=0; i<100; i++) {
+                bgParticles.push({
+                    x: Math.random() * width, y: Math.random() * height, size: Math.random() * 2 + 0.5, alpha: Math.random(),
+                    speed: (Math.random() * 0.01) + 0.005, dir: Math.random() < 0.5 ? 1 : -1, vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.5
+                });
+            }
+        }
+        initParticles();
+
+        function drawCanvas() {
+            if(isWarping) {
+                ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(0,0,width,height); ctx.beginPath();
+                bgParticles.forEach(p => {
+                    let cx = width/2, cy = height/2; let dx = p.x - cx, dy = p.y - cy;
+                    p.x += dx * 0.05; p.y += dy * 0.05; 
+                    ctx.moveTo(p.x - dx*0.05, p.y - dy*0.05); ctx.lineTo(p.x, p.y);
+                    ctx.strokeStyle = `rgba(212, 175, 55, ${p.alpha})`; ctx.lineWidth = p.size; ctx.stroke();
+                    if(p.x < 0 || p.x > width || p.y < 0 || p.y > height) { p.x = cx + (Math.random()-0.5)*20; p.y = cy + (Math.random()-0.5)*20; }
+                });
+            } else {
+                ctx.clearRect(0, 0, width, height);
+                bgParticles.forEach(p => {
+                    p.alpha += p.speed * p.dir; if(p.alpha <= 0.1 || p.alpha >= 0.8) p.dir *= -1;
+                    p.x += p.vx; p.y += p.vy;
+                    if(p.x < 0) p.x = width; if(p.x > width) p.x = 0; if(p.y < 0) p.y = height; if(p.y > height) p.y = 0;
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`; ctx.fill();
+                });
+            }
+            requestAnimationFrame(drawCanvas);
+        }
+        drawCanvas();
+
+        document.addEventListener('mousemove', function(e) {
+            if(Math.random() > 0.2) return; 
+            let p = document.createElement('div'); p.className = 'cursor-orb';
+            p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px';
+            document.body.appendChild(p); setTimeout(() => p.remove(), 1000); 
+        });
+
+        // --- NAVEGACIÓN ---
+        function startWarpSpeed() {
+            try { const music = document.getElementById('bg-music'); music.volume = 0.5; music.play(); } catch(e) {}
+            playSound('warp');
+            const intro = document.getElementById('intro');
+            intro.style.transition = "opacity 0.5s ease-out";
+            intro.style.opacity = "0";
+            isWarping = true; 
+            setTimeout(() => {
+                isWarping = false; initParticles(); 
+                intro.classList.remove('active'); 
+                intro.style.display = 'none'; 
+                let g1 = document.getElementById('game1');
+                g1.style.display = 'flex';
+                g1.classList.add('active');
+                initMovingStars();
+            }, 1500);
+        }
+
+        function nextSection(current, next) {
+            document.getElementById(current).classList.remove('active');
+            document.getElementById(current).style.display = 'none'; 
+            setTimeout(() => { 
+                document.getElementById(next).style.display = 'flex'; 
+                document.getElementById(next).classList.add('active'); 
+                if(next === 'game2') { setTimeout(initConstellationGame, 100); }
+                if(next === 'game3') { setTimeout(initScratchGame, 100); }
+                if(next === 'game4') { initSyncGame(); }
+            }, 500);
+        }
+
+        // --- JUEGO 1 ---
+        let foundStars = 0; let activeStars = []; let animationFrameId;
+        function initMovingStars() {
+            const sky = document.getElementById('sky'); sky.innerHTML = ''; activeStars = [];
+            document.getElementById('star-necklace').innerHTML = '· '.repeat(10);
+            foundStars = 0; 
+            reasonsList.forEach((reason, index) => {
+                let s = document.createElement('div'); s.className = 'star-btn clickable'; s.innerHTML = '★';
+                let starObj = { el: s, reason: reason, index: index, x: Math.random() * 80 + 10, y: Math.random() * 80 + 10, vx: (Math.random() - 0.5) * 0.8, vy: (Math.random() - 0.5) * 0.8, active: true };
+                s.onclick = (e) => {
+                    if(!starObj.active) return;
+                    starObj.active = false; playSound('star');
+                    foundStars++;
+                    let collar = '';
+                    for(let i=0; i<10; i++) { if(i < foundStars) collar += '<span class="collected-star">★</span> '; else collar += '· '; }
+                    document.getElementById('star-necklace').innerHTML = collar;
+                    for(let i=0; i<30; i++) {
+                        let p = document.createElement('div'); p.className = 'cursor-orb';
+                        p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px';
+                        p.style.background = '#fff'; p.style.boxShadow = '0 0 20px var(--gold)'; document.body.appendChild(p);
+                        let angle = Math.random() * Math.PI * 2; let dist = Math.random() * 100 + 50;
+                        p.animate([ { transform: `translate(-50%, -50%) scale(2)` }, { transform: `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px) scale(0)`, opacity: 0 } ], { duration: 600, easing: 'ease-out' });
+                        setTimeout(() => p.remove(), 600);
+                    }
+                    s.style.display = 'none';
+                    setTimeout(() => {
+                        document.getElementById('modal-title').innerText = "Motivo " + romanNumerals[starObj.index];
+                        document.getElementById('modal-text').innerText = starObj.reason;
+                        document.getElementById('reason-modal').style.display = 'flex'; 
+                    }, 300); 
+                };
+                sky.appendChild(s); activeStars.push(starObj);
+            });
+            animateStars(); 
+        }
+        function animateStars() {
+            const sky = document.getElementById('sky');
+            if(sky.offsetParent === null) { animationFrameId = requestAnimationFrame(animateStars); return; }
+            activeStars.forEach(star => {
+                if(!star.active) return;
+                star.x += star.vx; star.y += star.vy; let hitWall = false;
+                if(star.x <= 2) { star.x = 2.1; star.vx *= -1; hitWall = true; } else if(star.x >= 92) { star.x = 91.9; star.vx *= -1; hitWall = true; }
+                if(star.y <= 5) { star.y = 5.1; star.vy *= -1; hitWall = true; } else if(star.y >= 85) { star.y = 84.9; star.vy *= -1; hitWall = true; }
+                if(hitWall) {
+                    let flash = document.createElement('div'); flash.className = 'wall-flash';
+                    flash.style.left = star.x + '%'; flash.style.top = star.y + '%';
+                    sky.appendChild(flash); setTimeout(() => flash.remove(), 400); 
+                }
+                star.el.style.left = star.x + '%'; star.el.style.top = star.y + '%';
+            });
+            animationFrameId = requestAnimationFrame(animateStars);
+        }
+        function closeReasonModal() {
+            document.getElementById('reason-modal').style.display = 'none'; 
+            if(foundStars === 10) {
+                cancelAnimationFrame(animationFrameId); 
+                playSound('success');
+                let nextBtn = document.getElementById('btn-next-1');
+                nextBtn.classList.remove('hidden');
+                nextBtn.style.display = 'inline-block'; 
+                setTimeout(() => { nextBtn.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300);
+            }
+        }
+
+        // --- JUEGO 2 ---
+        let cCanvas, cCtx, cWidth, cHeight;
+        let constellationPoints = [];
+        let discoveredPoints = 0;
+        function initConstellationGame() {
+            try {
+                cCanvas = document.getElementById('constellation-canvas');
+                cCtx = cCanvas.getContext('2d');
+                const container = document.getElementById('constellation-canvas-container');
+                cWidth = cCanvas.width = container.clientWidth || 300;
+                cHeight = cCanvas.height = container.clientHeight || 300;
+                constellationPoints = [];
+                for (let t = 0; t < Math.PI * 2; t += 0.2) {
+                    let x = 16 * Math.pow(Math.sin(t), 3);
+                    let y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+                    let px = cWidth/2 + (x * (cWidth/40));
+                    let py = cHeight/2 + (y * (cHeight/40));
+                    constellationPoints.push({ x: px, y: py, found: false });
+                }
+                discoveredPoints = 0;
+                container.addEventListener('mousemove', handleBrush);
+                container.addEventListener('touchmove', (e) => { e.preventDefault(); handleBrush(e.touches[0]); }, { passive: false });
+            } catch(e) {}
+        }
+        function handleBrush(e) {
+            if(discoveredPoints >= constellationPoints.length) return;
+            const rect = cCanvas.getBoundingClientRect();
+            let mouseX = (e.clientX || e.pageX) - rect.left; 
+            let mouseY = (e.clientY || e.pageY) - rect.top;
+            let foundNew = false;
+            constellationPoints.forEach(p => {
+                if(!p.found) {
+                    let dist = Math.hypot(p.x - mouseX, p.y - mouseY);
+                    if(dist < 30) { 
+                        p.found = true; discoveredPoints++; foundNew = true;
+                        cCtx.beginPath(); cCtx.arc(p.x, p.y, 2, 0, Math.PI*2);
+                        cCtx.fillStyle = '#fff'; cCtx.shadowBlur = 10; cCtx.shadowColor = '#d4af37'; cCtx.fill();
+                    }
+                }
+            });
+            if(foundNew) {
+                playSound('ping');
+                if(discoveredPoints >= constellationPoints.length) completeConstellation();
+            }
+        }
+        function completeConstellation() {
+            playSound('success');
+            document.getElementById('constellation-status').innerText = "Constelación completada.";
+            document.getElementById('constellation-status').style.color = "white";
+            document.getElementById('constellation-status').style.textShadow = "0 0 10px var(--gold)";
+            cCtx.beginPath();
+            cCtx.moveTo(constellationPoints[0].x, constellationPoints[0].y);
+            for(let i=1; i<constellationPoints.length; i++) cCtx.lineTo(constellationPoints[i].x, constellationPoints[i].y);
+            cCtx.closePath();
+            cCtx.strokeStyle = 'rgba(212, 175, 55, 0.8)'; cCtx.lineWidth = 2;
+            cCtx.shadowBlur = 20; cCtx.shadowColor = '#d4af37'; cCtx.stroke();
+            setTimeout(() => {
+                let nextBtn2 = document.getElementById('btn-next-2');
+                nextBtn2.classList.remove('hidden');
+                nextBtn2.style.display = 'inline-block';
+                nextBtn2.style.marginTop = "40px";
+                nextBtn2.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 1000);
+        }
+
+        // --- JUEGO 3 
+        let sCanvas, sCtx, isDrawing = false;
+        function initScratchGame() {
+            sCanvas = document.getElementById('scratch-canvas');
+            sCtx = sCanvas.getContext('2d');
+            sCanvas.width = 300; sCanvas.height = 300;
+            
+          
+            let grad = sCtx.createLinearGradient(0, 0, 300, 300);
+            grad.addColorStop(0, '#4b134f'); 
+            grad.addColorStop(1, '#c94b4b'); 
+            sCtx.fillStyle = grad;
+            sCtx.fillRect(0, 0, 300, 300);
+            
+          
+            sCtx.fillStyle = "#FFF";
+            for(let i=0; i<30; i++) {
+                 sCtx.beginPath();
+                 sCtx.arc(Math.random()*300, Math.random()*300, Math.random()*1.5, 0, Math.PI*2);
+                 sCtx.fill();
+            }
+
+            document.getElementById('hidden-content').style.opacity = '0';
+
+            sCanvas.addEventListener('mousedown', () => isDrawing = true);
+            sCanvas.addEventListener('mouseup', () => isDrawing = false);
+            sCanvas.addEventListener('mousemove', scratch);
+            sCanvas.addEventListener('touchstart', () => isDrawing = true);
+            sCanvas.addEventListener('touchend', () => isDrawing = false);
+            sCanvas.addEventListener('touchmove', (e) => { e.preventDefault(); scratch(e.touches[0]); });
+        }
+        function scratch(e) {
+            if(!isDrawing && e.type !== 'touchmove') return;
+            document.getElementById('hidden-content').style.opacity = '1';
+            const rect = sCanvas.getBoundingClientRect();
+            let x = (e.clientX || e.pageX) - rect.left; let y = (e.clientY || e.pageY) - rect.top;
+            sCtx.globalCompositeOperation = 'destination-out';
+            sCtx.beginPath(); sCtx.arc(x, y, 25, 0, Math.PI * 2); sCtx.fill();
+            checkScratchCompletion();
+        }
+        function checkScratchCompletion() {
+            let imageData = sCtx.getImageData(0, 0, 300, 300);
+            let pixels = imageData.data; let transparentPixels = 0;
+            for(let i=3; i<pixels.length; i+=4) { if(pixels[i] === 0) transparentPixels++; }
+            if(transparentPixels / (300*300) > 0.5) { 
+                playSound('success');
+                sCanvas.style.transition = 'opacity 1s'; sCanvas.style.opacity = '0';
+                document.getElementById('scratch-status').innerText = "La luz siempre encuentra su camino.";
+                document.getElementById('scratch-status').style.color = "var(--gold)";
+                setTimeout(() => {
+                    let nextBtn3 = document.getElementById('btn-next-3');
+                    nextBtn3.classList.remove('hidden');
+                    nextBtn3.style.display = 'inline-block';
+                    nextBtn3.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 1000);
+            }
+        }
+
+        // --- JUEGO 4: LATIDO 
+        let syncSuccesses = 0;
+        let isSyncing = false;
+        let ringScale = 1.5;
+        let ringDirection = -1; 
+        let ringAnimFrame;
+
+        function initSyncGame() {
+            syncSuccesses = 0; isSyncing = false;
+            ringScale = 1.5;
+            animateRing();
+        }
+
+        function animateRing() {
+            const ring = document.getElementById('sync-ring-el');
+            if (!ring) return;
+
+            ringScale += 0.01 * ringDirection;
+            if (ringScale <= 0.2) ringDirection = 1;
+            if (ringScale >= 1.5) ringDirection = -1;
+
+            ring.style.transform = `scale(${ringScale})`;
+            
+            if(ringDirection === -1) ring.style.opacity = Math.max(0.2, ringScale);
+            else ring.style.opacity = 0.5;
+
+            if (!isSyncing && syncSuccesses < 3) {
+                ringAnimFrame = requestAnimationFrame(animateRing);
+            }
+        }
+
+        function checkHeartSync() {
+            if (isSyncing || syncSuccesses >= 3) return;
+            
+            playSound('ping');
+            const heart = document.querySelector('.central-heart');
+            heart.style.transform = "scale(1.3)";
+            setTimeout(() => heart.style.transform = "scale(1)", 200);
+            
+            syncSuccesses++;
+            ringScale = 1.5; ringDirection = -1; 
+
+            if(syncSuccesses === 1) document.getElementById('sync-message').innerText = "Sintonizando...";
+            if(syncSuccesses === 2) document.getElementById('sync-message').innerText = "Casi conectados...";
+            
+            if(syncSuccesses >= 3) {
+                isSyncing = true;
+                cancelAnimationFrame(ringAnimFrame);
+                playSound('success');
+                document.getElementById('sync-message').innerText = "¡Latido Sincronizado!";
+                document.getElementById('sync-message').style.color = "#ff4d6d";
+                const ring = document.getElementById('sync-ring-el');
+                ring.style.border = "4px solid #ff4d6d";
+                ring.style.opacity = "1";
+                ring.style.transform = "scale(1)";
+                
+                setTimeout(() => {
+                    let nextBtn4 = document.getElementById('btn-next-4');
+                    nextBtn4.classList.remove('hidden');
+                    nextBtn4.style.display = 'inline-block';
+                    nextBtn4.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 1000);
+            }
+        }
+
+        // --- CARTA FINAL ---
+        let typeInterval;
+        function openEnvelope() {
+            playSound('star');
+            const container = document.getElementById('envelope-container');
+            container.classList.add('open');
+            
+            setTimeout(() => {
+                const modal = document.getElementById('parchment-modal');
+                modal.style.display = 'flex';
+                setTimeout(() => {
+                    document.getElementById('parchment-modal').style.opacity = '1';
+                    startTyping();
+                }, 100);
+            }, 1500);
+        }
+
+        function startTyping() {
+            const textEl = document.getElementById('typed-text'); textEl.innerHTML = '';
+            let i = 0; if(typeInterval) clearInterval(typeInterval);
+            
+            typeInterval = setInterval(() => {
+                if(i < finalLetterText.length) {
+                    let char = finalLetterText.charAt(i);
+                    if(char === '\n') textEl.innerHTML += '<br>';
+                    else textEl.innerHTML += char;
+                    if(char !== ' ' && Math.random() > 0.5) playSound('type');
+                    i++;
+                } else {
+                    clearInterval(typeInterval);
+                    document.getElementById('final-signature').style.opacity = '1';
+                }
+            }, 50); 
+        }
+    </script>
+</body>
+</html>
